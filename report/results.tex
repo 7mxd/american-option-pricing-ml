@@ -23,7 +23,7 @@
 \begin{document}
 \maketitle
 
-\noindent This is an interim summary: 1 of 4 planned approximation methods is complete, and a cross-method comparison follows once more than one is finished.
+\noindent This is an interim summary: 2 of 4 planned approximation methods is complete, and a cross-method comparison follows once more than one is finished.
 
 The task is to predict the price of an American option from six inputs: asset price, maturity, rate, dividend, implied volatility, and the price of the corresponding European option. The dataset is proprietary and is not distributed with the code.
 
@@ -113,5 +113,123 @@ from the method. Baselines follow with the cross-method comparison.
   \caption{Test residuals against actual price, and their distribution.}
   \label{fig:onedim-gss-residuals}
 \end{figure}
+
+\section{Functional Tensor Train (fTT) via Alternating Least Squares}
+
+Following Antonov and Piterbarg (2021), fTT approximates the target as a tensor
+train contracted over one-dimensional kernel expansions (their section 5.2). A
+single grid of $N$ nodes $z_i$ is shared by every dimension, and each dimension
+$d$ carries a core $C_d \in \mathbb{R}^{r_{d-1} \times N \times r_d}$:
+%
+\begin{align}
+  \tilde{f}(x) &= \prod_{d=1}^{D} G_d(x_d),
+      \qquad
+      G_d(x_d) = \sum_{i=1}^{N}
+          \psi\!\big( (x_d - z_i)\,\omega \big)\, C_d[:,i,:],
+      \label{eq:ftt-model} \\[2pt]
+  C_d &\leftarrow \arg\min_{C}
+      \big\lVert A_d(C) - Y \big\rVert_2^{2}
+      + \alpha \lVert C \rVert_2^{2},
+      \label{eq:als-solve} \\[2pt]
+  C_d &\leftarrow \eta\,C_d^{\star} + (1-\eta)\,C_d,
+      \qquad \eta = 1.25 .
+      \label{eq:over-relaxation}
+\end{align}
+%
+With $r_0 = r_D = 1$ the product in \eqref{eq:ftt-model} is a scalar. The ranks
+are flat, $r_1 = \dots = r_{D-1} = r$, so $r$ is the single capacity dial.
+
+Fitting is alternating least squares. One sweep solves \eqref{eq:als-solve}
+once per dimension in order, holding the other cores fixed, which makes each
+solve linear in the unknown core. Ridge rather than plain least squares is used
+for the same reason as in gSS, and the over-relaxation in
+\eqref{eq:over-relaxation} deliberately overshoots the exact solve, which
+converges faster but diverges if the kernels are also wide.
+
+Unlike gSS there is no gradient pass, no scale optimisation, and no node
+enrichment. One set of cores is fitted and then used for both train and test
+evaluation, so those two errors are directly comparable.
+
+Fitted on 70\,318 rows and evaluated on a held-out test set of 30\,137 rows, 6 features.
+
+On held-out data the fitted tensor train reaches a relative $L_2$ error of 0.0054, against 0.0049 in sample. Both figures come from the same cores, so the gap between them measures generalisation directly. It is small, and shows no sign of overfitting.
+
+\paragraph{Interpretation.} No baseline has been computed yet. The European
+option price is one of the six inputs and is itself a strong predictor of the
+American price, so some share of this accuracy comes from that input rather than
+from the method. Baselines follow with the cross-method comparison.
+
+\paragraph{Tuning.} The TT rank of 5 is the value the authors use for every fTT
+run they report. The sweep count of 20 is not: their configurations stop at 15,
+which leaves the fit roughly half converged on this data. Node count, kernel
+width and sweep count were chosen on a validation slice held out of the training
+set, so the test error above was not used to select anything. Raising the rank to
+14 reaches a test $L_2$ of $0.0028$ and overtakes gSS, at $12{,}992$ parameters
+against $1{,}760$, which is a different model rather than a better-tuned run of
+this one.
+
+\begin{center}
+\begin{minipage}{\linewidth}\centering
+  \begin{minipage}[t]{0.48\linewidth}\vspace{0pt}\centering
+    \begin{tabular}{lr}
+      \toprule
+      Simulation range & 4 \\
+      Nodes (per dimension) & 16 \\
+      TT rank $r$ & 5 \\
+      Kernel & \texttt{invquad} \\
+      Kernel scale multiplier & 3 \\
+      Node range stretch & 1.1 \\
+      ALS sweeps & 20 \\
+      Ridge $\alpha$ & $2.56\times10^{-8}$ \\
+      Over-relaxation $\eta$ & 1.25 \\
+      Floating-point precision & \texttt{float64} \\
+      Random seed & 1917 \\
+      \bottomrule
+    \end{tabular}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.48\linewidth}\vspace{0pt}\centering
+    \begin{tabular}{lr}
+      \toprule
+      Test $L_2$ & 0.0054 \\
+      Test MAE & 0.0031 \\
+      Train $L_2$ & 0.0049 \\
+      Train MAE & 0.0030 \\
+      \bottomrule
+    \end{tabular}
+  \end{minipage}
+  \captionof{table}{Configuration (left) and accuracy (right).}
+  \label{tab:ftt_als}
+\end{minipage}
+\end{center}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{figures/ftt-als-fit.pdf}
+  \caption{Predicted against actual American option price, train beside test, with the $y = x$ reference in grey.}
+  \label{fig:ftt-als-fit}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{figures/ftt-als-residuals.pdf}
+  \caption{Test residuals against actual price, and their distribution.}
+  \label{fig:ftt-als-residuals}
+\end{figure}
+
+\section{Comparison}
+
+All methods are evaluated on the same held-out split, produced by \texttt{data\_setup.py}. They were not, however, tuned by the same protocol: the fTT hyperparameters were chosen on a validation slice held out of the training set, whereas the gSS kernel scale was chosen by scoring candidates on the test set itself. That favours gSS in this table, so read the ordering as indicative rather than measured.
+
+\begin{table}[htbp]
+  \centering
+    \begin{tabular}{lr}
+      \toprule
+      One-Dimensional Generalized Stochastic Sampling (gSS) & 0.0032 \\
+      Functional Tensor Train (fTT) via Alternating Least Squares & 0.0054 \\
+      \bottomrule
+    \end{tabular}
+  \caption{Test relative $L_2$ error by method.}
+  \label{tab:comparison}
+\end{table}
 
 \end{document}

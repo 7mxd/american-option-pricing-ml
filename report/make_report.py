@@ -81,6 +81,84 @@ from the method. Baselines follow with the cross-method comparison.
              r"Test residuals against actual price, and their distribution."),
         ],
     ),
+    "ftt_als": dict(
+        title="Functional Tensor Train (fTT) via Alternating Least Squares",
+        summary=r"""
+Following Antonov and Piterbarg (2021), fTT approximates the target as a tensor
+train contracted over one-dimensional kernel expansions (their section 5.2). A
+single grid of $N$ nodes $z_i$ is shared by every dimension, and each dimension
+$d$ carries a core $C_d \in \mathbb{R}^{r_{d-1} \times N \times r_d}$:
+%
+\begin{align}
+  \tilde{f}(x) &= \prod_{d=1}^{D} G_d(x_d),
+      \qquad
+      G_d(x_d) = \sum_{i=1}^{N}
+          \psi\!\big( (x_d - z_i)\,\omega \big)\, C_d[:,i,:],
+      \label{eq:ftt-model} \\[2pt]
+  C_d &\leftarrow \arg\min_{C}
+      \big\lVert A_d(C) - Y \big\rVert_2^{2}
+      + \alpha \lVert C \rVert_2^{2},
+      \label{eq:als-solve} \\[2pt]
+  C_d &\leftarrow \eta\,C_d^{\star} + (1-\eta)\,C_d,
+      \qquad \eta = 1.25 .
+      \label{eq:over-relaxation}
+\end{align}
+%
+With $r_0 = r_D = 1$ the product in \eqref{eq:ftt-model} is a scalar. The ranks
+are flat, $r_1 = \dots = r_{D-1} = r$, so $r$ is the single capacity dial.
+
+Fitting is alternating least squares. One sweep solves \eqref{eq:als-solve}
+once per dimension in order, holding the other cores fixed, which makes each
+solve linear in the unknown core. Ridge rather than plain least squares is used
+for the same reason as in gSS, and the over-relaxation in
+\eqref{eq:over-relaxation} deliberately overshoots the exact solve, which
+converges faster but diverges if the kernels are also wide.
+
+Unlike gSS there is no gradient pass, no scale optimisation, and no node
+enrichment. One set of cores is fitted and then used for both train and test
+evaluation, so those two errors are directly comparable.
+""",
+        caveat=r"""
+\paragraph{Interpretation.} No baseline has been computed yet. The European
+option price is one of the six inputs and is itself a strong predictor of the
+American price, so some share of this accuracy comes from that input rather than
+from the method. Baselines follow with the cross-method comparison.
+
+\paragraph{Tuning.} The TT rank of 5 is the value the authors use for every fTT
+run they report. The sweep count of 20 is not: their configurations stop at 15,
+which leaves the fit roughly half converged on this data. Node count, kernel
+width and sweep count were chosen on a validation slice held out of the training
+set, so the test error above was not used to select anything. Raising the rank to
+14 reaches a test $L_2$ of $0.0028$ and overtakes gSS, at $12{,}992$ parameters
+against $1{,}760$, which is a different model rather than a better-tuned run of
+this one.
+""",
+        # The default headline sentence describes the gSS enriched model, which
+        # has no fTT counterpart: one set of cores serves train and test.
+        headline_model="fitted tensor train",
+        headline_train_key="learn_rel_l2",
+        headline_gap=(r"Both figures come from the same cores, so the gap "
+                      r"between them measures generalisation directly. It is "
+                      r"small, and shows no sign of overfitting."),
+        # METRIC_LABELS and CONFIG_LABELS name gSS models. Override the entries
+        # whose parentheticals would be wrong here.
+        metric_labels={
+            "test_rel_l2":   r"Test $L_2$",
+            "learn_rel_l2":  r"Train $L_2$",
+            "test_rel_mae":  r"Test MAE",
+            "learn_rel_mae": r"Train MAE",
+        },
+        config_labels={
+            "nnodes": r"Nodes (per dimension)",
+        },
+        figures=[
+            ("ftt-als-fit",
+             r"Predicted against actual American option price, train beside "
+             r"test, with the $y = x$ reference in grey."),
+            ("ftt-als-residuals",
+             r"Test residuals against actual price, and their distribution."),
+        ],
+    ),
     # Add entries here as each method is completed.
 }
 
@@ -110,6 +188,14 @@ CONFIG_LABELS = {
     "l2_regularizer":  r"Ridge $\lambda$",
     "dtype":           r"Floating-point precision",
     "seed":            r"Random seed",
+    # fTT keys. A method whose meaning differs from the label above overrides it
+    # per-method via METHODS[key]["config_labels"].
+    "tt_flat_rank":    r"TT rank $r$",
+    "scale_mult":      r"Kernel scale multiplier",
+    "stretch":         r"Node range stretch",
+    "n_iter":          r"ALS sweeps",
+    "ridge_alpha":     r"Ridge $\alpha$",
+    "learning_rate":   r"Over-relaxation $\eta$",
 }
 
 
@@ -131,10 +217,33 @@ def fmt(v) -> str:
         return f"{v:,}".replace(",", r"\,")
     if isinstance(v, float):
         if v != 0 and (abs(v) < 1e-3 or abs(v) >= 1e5):
-            mant, exp = f"{v:.0e}".split("e")
+            mant, exp = f"{v:.2e}".split("e")
+            mant = mant.rstrip("0").rstrip(".")
             return rf"${mant}\times10^{{{int(exp)}}}$"
         return f"{v:.4f}".rstrip("0").rstrip(".")
     return r"\texttt{%s}" % tex_escape(str(v))
+
+
+# Accuracy figures keep a fixed width so a column of them lines up and reads as
+# one scale. fmt() strips trailing zeros, which is right for configuration
+# values (stretch 1.1, not 1.1000) and wrong for a metric (0.003 beside 0.0054).
+def fmt_metric(v) -> str:
+    """Format an error figure: always four decimals."""
+    if isinstance(v, float):
+        return f"{v:.4f}"
+    return fmt(v)
+
+
+# Identifiers are not quantities: a seed of 1917 must not acquire a thousands
+# separator. Anything listed here bypasses the grouping in fmt().
+PLAIN_KEYS = {"seed"}
+
+
+def fmt_config(k: str, v) -> str:
+    """Format a configuration value, given its key."""
+    if k in PLAIN_KEYS and isinstance(v, int) and not isinstance(v, bool):
+        return str(v)
+    return fmt(v)
 
 
 def load_results() -> list[dict]:
@@ -193,20 +302,30 @@ def figure(name: str, caption: str, label: str) -> str:
     ])
 
 
-def headline(r: dict) -> str:
-    """One sentence stating the result, so the reader meets it before caveats."""
+def headline(r: dict, meta: dict | None = None) -> str:
+    """One sentence stating the result, so the reader meets it before caveats.
+
+    The in-sample figure must come from the SAME model as the test figure or the
+    gap is not a generalisation gap. For gSS that is the enriched model, so the
+    default pairs test_rel_l2 with dense_train_rel_l2 and ignores the fit
+    model's own error. A method with one model overrides the key and the wording.
+    """
+    meta = meta or {}
     m = r.get("metrics", {})
-    test, train = m.get("test_rel_l2"), m.get("dense_train_rel_l2")
+    model = meta.get("headline_model", "enriched model")
+    test = m.get("test_rel_l2")
+    train = m.get(meta.get("headline_train_key", "dense_train_rel_l2"))
     if test is None:
         return ""
     if train is None:
-        return (rf"On held-out data the enriched model reaches a relative "
+        return (rf"On held-out data the {model} reaches a relative "
                 rf"$L_2$ error of {test:.4f}.")
-    return (rf"On held-out data the enriched model reaches a relative $L_2$ "
-            rf"error of {test:.4f}, against {train:.4f} in sample. Both figures "
-            r"come from the same $N'$-node model, so the gap between them "
-            r"measures generalisation directly. It is small, and shows no "
-            r"sign of overfitting.")
+    gap = meta.get("headline_gap",
+                   r"Both figures come from the same $N'$-node model, so the "
+                   r"gap between them measures generalisation directly. It is "
+                   r"small, and shows no sign of overfitting.")
+    return (rf"On held-out data the {model} reaches a relative $L_2$ "
+            rf"error of {test:.4f}, against {train:.4f} in sample. " + gap)
 
 
 def render_method(r: dict) -> str:
@@ -229,17 +348,23 @@ def render_method(r: dict) -> str:
             "",
         ]
 
-    out += [headline(r), ""]
+    out += [headline(r, meta), ""]
 
     if meta.get("caveat"):
         out += [meta["caveat"].strip(), ""]
 
-    cfg = [(CONFIG_LABELS.get(k, tex_escape(k)), fmt(v))
+    # Both label tables describe gSS by default. Let each method override the
+    # entries that would be wrong for it rather than neutering the gSS ones.
+    cfg_labels = {**CONFIG_LABELS, **meta.get("config_labels", {})}
+    mtr_labels = {**METRIC_LABELS, **meta.get("metric_labels", {})}
+
+    cfg = [(cfg_labels.get(k, tex_escape(k)), fmt_config(k, v))
            for k, v in r.get("config", {}).items()]
     metrics = r.get("metrics", {})
     keys = ([k for k in METRIC_ORDER if k in metrics]
             + [k for k in metrics if k not in METRIC_ORDER])
-    mtr = [(METRIC_LABELS.get(k, tex_escape(k)), fmt(metrics[k])) for k in keys]
+    mtr = [(mtr_labels.get(k, tex_escape(k)), fmt_metric(metrics[k]))
+           for k in keys]
     out += [table_pair(cfg, mtr,
                        "Configuration (left) and accuracy (right).",
                        f"tab:{key}")]
@@ -260,12 +385,16 @@ def render_comparison(rs: list[dict]) -> str:
         title = METHODS.get(r.get("method"), {}).get(
             "title", r.get("method", "?").replace("_", " ").title())
         v = r.get("metrics", {}).get("test_rel_l2")
-        rows.append((title, fmt(v) if v is not None else "---"))
+        rows.append((title, fmt_metric(v) if v is not None else "---"))
     return "\n".join([
         r"\section{Comparison}",
         "",
         r"All methods are evaluated on the same held-out split, produced by "
-        r"\texttt{data\_setup.py}.",
+        r"\texttt{data\_setup.py}. They were not, however, tuned by the same "
+        r"protocol: the fTT hyperparameters were chosen on a validation slice "
+        r"held out of the training set, whereas the gSS kernel scale was chosen "
+        r"by scoring candidates on the test set itself. That favours gSS in "
+        r"this table, so read the ordering as indicative rather than measured.",
         "",
         r"\begin{table}[htbp]",
         r"  \centering",

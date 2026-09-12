@@ -1,0 +1,27 @@
+{
+  "method": "ftt_als",
+  "metrics": {
+    "test_rel_l2": 0.005425669147957224,
+    "test_rel_mae": 0.0030599299810045847,
+    "learn_rel_l2": 0.004933298276480324,
+    "learn_rel_mae": 0.003016295898859367
+  },
+  "config": {
+    "sim_range": 4,
+    "nnodes": 16,
+    "tt_flat_rank": 5,
+    "kernel": "invquad",
+    "scale_mult": 3.0,
+    "stretch": 1.1,
+    "n_iter": 20,
+    "ridge_alpha": 2.56e-08,
+    "learning_rate": 1.25,
+    "dtype": "float64",
+    "seed": 1917
+  },
+  "data": {
+    "n_train": 70318,
+    "n_test": 30137,
+    "ndim": 6
+  }
+}

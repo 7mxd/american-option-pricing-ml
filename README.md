@@ -20,15 +20,16 @@ implementation and compare them on identical data.
 | method | status |
 |---|---|
 | gSS, one-dimensional | ✅ complete (`onedim_gss.ipynb`) |
-| fTT, via alternating least squares | 🚧 in progress |
+| fTT, via alternating least squares | ✅ complete (`ftt_als.ipynb`) |
 | gSS, multi-dimensional | ⬜ not started |
 | ReLU deep neural network | ⬜ not started |
 
-Each method is added to the repository once it is finished, so only the
-completed one appears here.
+Each method is added to the repository once it is finished, so the two
+completed ones are the only notebooks here.
 
-A cross-method comparison, including naive and linear baselines, comes once more
-than one method is finished.
+The headline numbers for both are below. `report/results.pdf` currently covers
+gSS only; folding fTT into it is the next piece of work, along with the naive
+and linear baselines the comparison needs to be interpretable.
 
 ## Results so far
 
@@ -37,10 +38,18 @@ on their own.** The European option price is itself a strong predictor of the
 American price; the two are very highly correlated. An unknown share of the
 accuracy comes from that input rather than from the method. Baselines are
 deferred to the cross-method comparison, and until then this is an internal
-checkpoint, not a claim about how well gSS works.
+checkpoint, not a claim about how well either method works.
 
-With that said, gSS (one-dimensional), on a 70,318-row training set and a
-30,137-row held-out test set:
+Both methods use the same 70,318-row training set and the same 30,137-row
+held-out test set, so they are comparable to each other even while neither is
+comparable to a baseline.
+
+| method | test relative L2 | test relative MAE | one fit |
+|---|---|---|---|
+| gSS, one-dimensional | 0.0032 | 0.0017 | minutes, about 14 GB |
+| fTT via ALS | 0.0054 | 0.0031 | 25 s, a few hundred MB |
+
+### gSS, one-dimensional
 
 | model | split | relative L2 | relative MAE |
 |---|---|---|---|
@@ -72,12 +81,56 @@ Configuration, selected by a `sim_range` × `nnodes` grid search:
 | `l2_regularizer` (Ridge alpha) | 1e-6 |
 | dtype | float64 |
 
+### fTT via alternating least squares
+
+| split | relative L2 | relative MAE |
+|---|---|---|
+| test | 0.0054 | 0.0031 |
+| train | 0.0049 | 0.0030 |
+
+Both rows come from the same tensor train cores, so the gap between them
+measures generalisation directly and there is no counterpart to the gSS
+fit-versus-dense distinction above. The gap is small.
+
+Configuration, selected on a validation slice held out of the training set:
+
+| parameter | value |
+|---|---|
+| `sim_range` | 4 |
+| `nnodes` (per dimension) | 16 |
+| `tt_flat_rank` | 5 |
+| `scale_mult` | 3.0 |
+| `n_iter` (ALS sweeps) | 20 |
+| `learning_rate` (over-relaxation) | 1.25 |
+| `ridge_alpha` | 2.56e-8 |
+| dtype | float64 |
+
+This keeps the TT rank of 5 that Antonov and Piterbarg use for every fTT run
+they report. The one substantive departure is the sweep count: their
+configurations stop at 15 and this data needs about 20 to converge, which is
+worth roughly a factor of three in error. Raising the rank instead reaches
+0.0028 on test and overtakes gSS, but at 12,992 parameters against 1,760, so
+that is a different model rather than a better-tuned version of theirs.
+
+### Which is more accurate
+
+gSS, at these settings, by 0.0032 to 0.0054 on test. That ordering matches the
+authors' own published results, where gSS had the lower error on both of the
+option-pricing functions in their test set.
+
+One caveat belongs with that comparison. The two methods were not tuned by the
+same protocol. The fTT settings were chosen on a validation slice held out of
+the training set, while the gSS kernel scale was chosen by scoring candidates
+directly on the test set. That favours gSS here, so read the gap as indicative
+rather than measured.
+
 ## Layout
 
 | file | purpose |
 |---|---|
 | `data_setup.py` | loads the data and builds the train/test split and scaler. Every notebook imports it, so all methods are evaluated on identical data. |
 | `onedim_gss.ipynb` | gSS, one-dimensional |
+| `ftt_als.ipynb` | fTT, via alternating least squares |
 | `results/*.json` | metrics and configuration, written by each notebook |
 | `figures/*.pdf` | figures, written by each notebook |
 | `report/make_report.py` | renders the LaTeX results summary from the two above |
@@ -96,9 +149,13 @@ make that solve stable.
 
 ### Memory
 
-At `nnodes = 1000` the kernel layer materialises `[rows, nnodes, ndim]` float64
-grids, so a full-training-set pass allocates about 3.1 GiB per buffer, and peak
-process memory reaches roughly 14 GB. Budget accordingly.
+This section is about `onedim_gss.ipynb` only. `ftt_als.ipynb` builds no Keras
+model and holds a plain list of NumPy cores, so it peaks at a few hundred MB and
+its cells can be re-run freely.
+
+At `nnodes = 1000` the gSS kernel layer materialises `[rows, nnodes, ndim]`
+float64 grids, so a full-training-set pass allocates about 3.1 GiB per buffer,
+and peak process memory reaches roughly 14 GB. Budget accordingly.
 
 Three places in `onedim_gss.ipynb` control this. None should be changed casually:
 
