@@ -1,12 +1,12 @@
 {
   "method": "onedim_gss",
   "metrics": {
-    "test_rel_l2": 0.0031712773711418743,
-    "test_rel_mae": 0.0017170668959121086,
-    "learn_rel_l2": 0.005345137501557293,
-    "learn_rel_mae": 0.003129327294880254,
-    "dense_train_rel_l2": 0.0027363022479001053,
-    "dense_train_rel_mae": 0.0015952667329629097
+    "test_rel_l2": 0.0032161196855959766,
+    "test_rel_mae": 0.0017195807252725274,
+    "learn_rel_l2": 0.005028016505023298,
+    "learn_rel_mae": 0.003039426921378851,
+    "dense_train_rel_l2": 0.002720332463454618,
+    "dense_train_rel_mae": 0.00158630276918551
   },
   "config": {
     "sim_range": 4,
@@ -14,10 +14,11 @@
     "dense_nodes": 5000,
     "kernel": "invquad",
     "nodes_type": "random",
-    "scale": 2.0,
+    "scale": 1.9784548270231297,
     "l2_regularizer": 1e-06,
     "dtype": "float64",
-    "seed": 1
+    "seed": 1,
+    "nsr_stretch": 1.2
   },
   "data": {
     "n_train": 70318,

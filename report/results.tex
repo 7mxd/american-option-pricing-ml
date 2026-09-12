@@ -53,9 +53,10 @@ nodes are fixed and the single scalar $\theta$ is chosen by a bounded
 one-dimensional search. Ridge rather than plain least squares is required because
 the Gram matrix is near-degenerate at this node count.
 
-The node count is then enriched from $N$ to $N'$ for evaluation, and $\theta$
-re-calibrated on the dense set, because the optimum moves with node density: the
-value fitted on the sparse set is not the one to use at test time.
+The node count is then enriched from $N$ to $N'$ for evaluation, with the
+frequency bounds rescaled by $\Delta z / \Delta z'$ per their eq.~(31) and
+$\theta$ held at its fitted value; only the outer regression is re-run on the
+enriched basis.
 
 Fitted on 70\,318 rows and evaluated on a held-out test set of 30\,137 rows, 6 features.
 
@@ -76,10 +77,11 @@ from the method. Baselines follow with the cross-method comparison.
       Nodes (test model) & 5\,000 \\
       Kernel & \texttt{invquad} \\
       Node placement & \texttt{random} \\
-      Kernel scale $\theta$ & 2 \\
+      Kernel scale $\theta$ & 1.9785 \\
       Ridge $\lambda$ & $1\times10^{-6}$ \\
       Floating-point precision & \texttt{float64} \\
       Random seed & 1 \\
+      Node range stretch & 1.2 \\
       \bottomrule
     \end{tabular}
   \end{minipage}\hfill
@@ -90,8 +92,8 @@ from the method. Baselines follow with the cross-method comparison.
       Train $L_2$ (dense) & 0.0027 \\
       Test MAE (dense) & 0.0017 \\
       Train MAE (dense) & 0.0016 \\
-      Train $L_2$ (fit model) & 0.0053 \\
-      Train MAE (fit model) & 0.0031 \\
+      Train $L_2$ (fit model) & 0.0050 \\
+      Train MAE (fit model) & 0.0030 \\
       \bottomrule
     \end{tabular}
   \end{minipage}
@@ -143,8 +145,9 @@ Fitting is alternating least squares. One sweep solves \eqref{eq:als-solve}
 once per dimension in order, holding the other cores fixed, which makes each
 solve linear in the unknown core. Ridge rather than plain least squares is used
 for the same reason as in gSS, and the over-relaxation in
-\eqref{eq:over-relaxation} deliberately overshoots the exact solve, which
-converges faster but diverges if the kernels are also wide.
+\eqref{eq:over-relaxation} deliberately overshoots the exact solve. The first
+sweep overshoots by several orders of magnitude, the more so the wider the
+kernels, and recovers within two.
 
 Unlike gSS there is no gradient pass, no scale optimisation, and no node
 enrichment. One set of cores is fitted and then used for both train and test
@@ -218,7 +221,7 @@ this one.
 
 \section{Comparison}
 
-All methods are evaluated on the same held-out split, produced by \texttt{data\_setup.py}. They were not, however, tuned by the same protocol: the fTT hyperparameters were chosen on a validation slice held out of the training set, whereas the gSS kernel scale was chosen by scoring candidates on the test set itself. That favours gSS in this table, so read the ordering as indicative rather than measured.
+All methods are evaluated on the same held-out split, produced by \texttt{data\_setup.py}, and neither was tuned against it: the gSS kernel scale comes from a bounded search on the training set alone, and the fTT hyperparameters from a validation slice held out of the training set.
 
 \begin{table}[htbp]
   \centering

@@ -63,9 +63,10 @@ nodes are fixed and the single scalar $\theta$ is chosen by a bounded
 one-dimensional search. Ridge rather than plain least squares is required because
 the Gram matrix is near-degenerate at this node count.
 
-The node count is then enriched from $N$ to $N'$ for evaluation, and $\theta$
-re-calibrated on the dense set, because the optimum moves with node density: the
-value fitted on the sparse set is not the one to use at test time.
+The node count is then enriched from $N$ to $N'$ for evaluation, with the
+frequency bounds rescaled by $\Delta z / \Delta z'$ per their eq.~(31) and
+$\theta$ held at its fitted value; only the outer regression is re-run on the
+enriched basis.
 """,
         caveat=r"""
 \paragraph{Interpretation.} No baseline has been computed yet. The European
@@ -111,8 +112,9 @@ Fitting is alternating least squares. One sweep solves \eqref{eq:als-solve}
 once per dimension in order, holding the other cores fixed, which makes each
 solve linear in the unknown core. Ridge rather than plain least squares is used
 for the same reason as in gSS, and the over-relaxation in
-\eqref{eq:over-relaxation} deliberately overshoots the exact solve, which
-converges faster but diverges if the kernels are also wide.
+\eqref{eq:over-relaxation} deliberately overshoots the exact solve. The first
+sweep overshoots by several orders of magnitude, the more so the wider the
+kernels, and recovers within two.
 
 Unlike gSS there is no gradient pass, no scale optimisation, and no node
 enrichment. One set of cores is fitted and then used for both train and test
@@ -193,6 +195,7 @@ CONFIG_LABELS = {
     "tt_flat_rank":    r"TT rank $r$",
     "scale_mult":      r"Kernel scale multiplier",
     "stretch":         r"Node range stretch",
+    "nsr_stretch":     r"Node range stretch",
     "n_iter":          r"ALS sweeps",
     "ridge_alpha":     r"Ridge $\alpha$",
     "learning_rate":   r"Over-relaxation $\eta$",
@@ -390,11 +393,10 @@ def render_comparison(rs: list[dict]) -> str:
         r"\section{Comparison}",
         "",
         r"All methods are evaluated on the same held-out split, produced by "
-        r"\texttt{data\_setup.py}. They were not, however, tuned by the same "
-        r"protocol: the fTT hyperparameters were chosen on a validation slice "
-        r"held out of the training set, whereas the gSS kernel scale was chosen "
-        r"by scoring candidates on the test set itself. That favours gSS in "
-        r"this table, so read the ordering as indicative rather than measured.",
+        r"\texttt{data\_setup.py}, and neither was tuned against it: the gSS "
+        r"kernel scale comes from a bounded search on the training set alone, "
+        r"and the fTT hyperparameters from a validation slice held out of the "
+        r"training set.",
         "",
         r"\begin{table}[htbp]",
         r"  \centering",

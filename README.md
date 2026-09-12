@@ -55,7 +55,7 @@ comparable to a baseline.
 |---|---|---|---|
 | dense, 5,000 nodes | test | 0.0032 | 0.0017 |
 | dense, 5,000 nodes | train | 0.0027 | 0.0016 |
-| fit, 1,000 nodes | train | 0.0053 | 0.0031 |
+| fit, 1,000 nodes | train | 0.0050 | 0.0030 |
 
 where relative L2 is `norm(pred - actual) / norm(actual)` and relative MAE is
 `mean(abs(pred - actual)) / rms(actual)`.
@@ -77,7 +77,7 @@ Configuration, selected by a `sim_range` × `nnodes` grid search:
 | `sim_range` | 4 |
 | `nnodes` (fit model) | 1000 |
 | dense test model nodes | 5000 (`max_nodes_mult=5`) |
-| kernel scale | 2.00, re-calibrated on the dense model |
+| kernel scale | 1.98, from a bounded search on the training set. The frequency bounds, not the scale, are rescaled for the enriched basis |
 | `l2_regularizer` (Ridge alpha) | 1e-6 |
 | dtype | float64 |
 
