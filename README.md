@@ -135,8 +135,25 @@ rather than measured.
 | `figures/*.pdf` | figures, written by each notebook |
 | `report/make_report.py` | renders the LaTeX results summary from the two above |
 | `nnu/`, `tf_lbfgs/` | the altnnpub source, modified. See [Method credit](#method-credit) |
+| `requirements.txt` | pinned dependencies. See [Setup](#setup) |
 
 ## Running
+
+### Setup
+
+Use Python 3.10 to 3.13; TensorFlow 2.22 has no build for newer versions.
+Create a virtual environment in the repository root and install the pinned
+dependencies:
+
+```
+python3.13 -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+```
+
+Then select that environment as the notebook kernel.
+
+### Notebooks
 
 Open a method notebook and run it. Each imports `data_setup` and is independent
 of the others.
@@ -184,7 +201,8 @@ pdflatex -output-directory=report report/results.tex
 
 Run from the repository root, so the figure paths resolve. The second `pdflatex`
 pass is what resolves the equation cross-references. A TeX distribution is
-required; on Windows, `winget install MiKTeX.MiKTeX`.
+required; on Windows, `winget install MiKTeX.MiKTeX`; on macOS,
+`brew install --cask mactex-no-gui`.
 
 `report/results.pdf`, `results/*.json` and `figures/*.pdf` are committed, because
 without `data_ML.csv` nobody can regenerate them. The LaTeX build artifacts
@@ -214,4 +232,5 @@ The upstream source is **modified**, not vendored as-is:
 | `gss_model_factory.py` | `Ridge` honours `l2_regularizer` instead of a hardcoded `1e-8` that ignored the caller |
 | `gss_model_factory.py` | added `max_nodes_mult` and `regr_batch_size` to bound the dense test model's memory |
 | `gss_model_factory.py` | dropped redundant `input_dim` from layer constructors |
+| `gss_model_factory.py` | outer weights use `coef_.reshape(-1, 1)` instead of `coef_.T`, because newer scikit-learn returns a 1-D `coef_` for a single target |
 | `gss_layer.py` | removed a dead full-size `tf.tile` in `ProdKernelLayer.call` |

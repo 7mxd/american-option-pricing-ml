@@ -1,0 +1,22 @@
+# Python 3.10–3.13 (TensorFlow 2.22 has no Python 3.15 build; this env uses 3.13)
+# Install: pip install -r requirements.txt
+
+numpy==2.5.5
+pandas==3.1.2
+scipy==1.18.1
+matplotlib==3.11.2
+scikit-learn==1.9.1
+tqdm==4.70.1
+
+tensorflow==2.22.0
+keras==3.16.0
+tensorflow-probability==0.25.0
+tf-keras==2.22.0  # required by tensorflow-probability; must match the tensorflow version
+torch==2.15.0
+
+# tensorflow-probability imports distutils, removed in Python 3.12; setuptools provides it
+setuptools==84.2.1
+
+# Notebooks
+ipykernel==7.4.0
+jupyter==1.1.1

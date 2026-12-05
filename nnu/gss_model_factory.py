@@ -414,7 +414,7 @@ def generate_model_for_testing(
         test_model.get_layer('prodkernel')(inputX)).numpy()
     lin_regr = Ridge(alpha=l2_regularizer, fit_intercept=False)
     regr_res = lin_regr.fit(regr_knl, inputY)
-    new_outer_weights = regr_res.coef_.T
+    new_outer_weights = regr_res.coef_.reshape(-1, 1)
 
     print('orig', np.linalg.norm(regr_knl@outer_weights - inputY))
     print('fine', np.linalg.norm(regr_knl@new_outer_weights - inputY))
@@ -587,7 +587,7 @@ def generate_model_for_testing_2(
     regr_knl = _eval_regr_kernel_in_batches(test_model, inputX, regr_batch_size)
     lin_regr = Ridge(alpha=l2_regularizer, fit_intercept=False)
     regr_res = lin_regr.fit(regr_knl, inputY)
-    new_outer_weights = regr_res.coef_.T
+    new_outer_weights = regr_res.coef_.reshape(-1, 1)
 
     test_model.get_layer('final').set_weights([new_outer_weights])
 
