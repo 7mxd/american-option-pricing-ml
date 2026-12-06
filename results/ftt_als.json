@@ -1,10 +1,10 @@
 {
   "method": "ftt_als",
   "metrics": {
-    "test_rel_l2": 0.005425669147957224,
-    "test_rel_mae": 0.0030599299810045847,
-    "learn_rel_l2": 0.004933298276480324,
-    "learn_rel_mae": 0.003016295898859367
+    "test_rel_l2": 0.005425669493331222,
+    "test_rel_mae": 0.003059930140714483,
+    "learn_rel_l2": 0.00493329849863068,
+    "learn_rel_mae": 0.0030162960382186417
   },
   "config": {
     "sim_range": 4,
@@ -23,5 +23,10 @@
     "n_train": 70318,
     "n_test": 30137,
     "ndim": 6
+  },
+  "cost": {
+    "fit_seconds": 7.0461761659244075,
+    "n_params": 1760,
+    "peak_mem_gb": 1.399373824
   }
 }

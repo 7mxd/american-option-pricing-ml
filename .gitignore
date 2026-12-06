@@ -1,5 +1,6 @@
 ﻿# Confidential data - do NOT commit
 *.csv
+results/preds/
 
 # Python
 __pycache__/

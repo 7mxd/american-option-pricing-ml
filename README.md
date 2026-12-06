@@ -27,9 +27,8 @@ implementation and compare them on identical data.
 Each method is added to the repository once it is finished, so the two
 completed ones are the only notebooks here.
 
-The headline numbers for both are below. `report/results.pdf` currently covers
-gSS only; folding fTT into it is the next piece of work, along with the naive
-and linear baselines the comparison needs to be interpretable.
+The headline numbers for both are below. `report/article.pdf` compares them
+side by side.
 
 ## Results so far
 
@@ -46,8 +45,8 @@ comparable to a baseline.
 
 | method | test relative L2 | test relative MAE | one fit |
 |---|---|---|---|
-| gSS, one-dimensional | 0.0032 | 0.0017 | minutes, about 14 GB |
-| fTT via ALS | 0.0054 | 0.0031 | 25 s, a few hundred MB |
+| gSS, one-dimensional | 0.0032 | 0.0017 | about 2 min, about 14 GB |
+| fTT via ALS | 0.0054 | 0.0031 | about 7 s, about 1.4 GB |
 
 ### gSS, one-dimensional
 
@@ -68,7 +67,7 @@ evaluation, refitting the outer weights on the enriched basis.
 
 The residuals are not symmetric. A small fraction of test points is under-priced
 by substantially more than the typical error, with very few mispriced by as much
-in the other direction. See the residual figure in `report/results.pdf`.
+in the other direction. See the residual plot at the end of `onedim_gss.ipynb`.
 
 Configuration, selected by a `sim_range` × `nnodes` grid search:
 
@@ -120,9 +119,9 @@ option-pricing functions in their test set.
 
 One caveat belongs with that comparison. The two methods were not tuned by the
 same protocol. The fTT settings were chosen on a validation slice held out of
-the training set, while the gSS kernel scale was chosen by scoring candidates
-directly on the test set. That favours gSS here, so read the gap as indicative
-rather than measured.
+the training set, and the gSS kernel scale by scoring candidates on the
+training set itself. Neither method saw the test set, but the protocols
+differ, so read the gap as indicative rather than exact.
 
 ## Layout
 
@@ -132,10 +131,11 @@ rather than measured.
 | `onedim_gss.ipynb` | gSS, one-dimensional |
 | `ftt_als.ipynb` | fTT, via alternating least squares |
 | `results/*.json` | metrics and configuration, written by each notebook |
-| `figures/*.pdf` | figures, written by each notebook |
-| `report/make_report.py` | renders the LaTeX results summary from the two above |
 | `nnu/`, `tf_lbfgs/` | the altnnpub source, modified. See [Method credit](#method-credit) |
 | `requirements.txt` | pinned dependencies. See [Setup](#setup) |
+| `report/make_figures.py` | comparison charts, written to `figures/compare-*.pdf` |
+| `report/make_article.py` | renders the comparison article from `results/` |
+| `build.py` | runs the notebooks, then the charts, article and PDF, in one go |
 
 ## Running
 
@@ -188,25 +188,28 @@ is expected, not a leak: the footprint reaches a high-water mark and stays flat.
 
 ## Report
 
-`report/make_report.py` renders a short LaTeX summary from `results/*.json` and
-`figures/*.pdf`, both written by the notebooks. Method descriptions are static in
-the script. Nothing is parsed out of notebook output, so rewording a `print()`
-cannot break the report.
+`report/make_figures.py` draws the comparison charts and `report/make_article.py`
+renders the comparison article, both from `results/*.json` (metrics) and
+`results/preds/*.npy` (test predictions). Run from the repository root:
 
 ```
-python report/make_report.py
-pdflatex -output-directory=report report/results.tex
-pdflatex -output-directory=report report/results.tex
+python report/make_figures.py
+python report/make_article.py
+pdflatex -output-directory=report report/article.tex
 ```
 
-Run from the repository root, so the figure paths resolve. The second `pdflatex`
-pass is what resolves the equation cross-references. A TeX distribution is
-required; on Windows, `winget install MiKTeX.MiKTeX`; on macOS,
-`brew install --cask mactex-no-gui`.
+Or run everything at once, notebooks included (about 5 minutes, needs about 14 GB of RAM):
 
-`report/results.pdf`, `results/*.json` and `figures/*.pdf` are committed, because
-without `data_ML.csv` nobody can regenerate them. The LaTeX build artifacts
-(`.aux`, `.log`, `.out`) are not.
+    python build.py                    # all notebooks, then the PDF
+    python build.py --only ftt_als     # one notebook, then the PDF
+    python build.py --report-only      # no notebooks
+
+A TeX distribution is required; on Windows, `winget install MiKTeX.MiKTeX`; on
+macOS, `brew install --cask mactex-no-gui`.
+
+`report/article.pdf`, `results/*.json` and `figures/*.pdf` are committed, because
+without `data_ML.csv` nobody can regenerate them. The predictions in
+`results/preds/` and the LaTeX build artifacts (`.aux`, `.log`, `.out`) are not.
 
 ## Data
 

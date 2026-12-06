@@ -1,0 +1,90 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{./}{../}}
+
+\title{American Option Pricing: Comparison of Models}
+\author{}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+Every model was trained on the same 70\,318 rows and tested on the same 30\,137 rows it never saw. Error is the gap between predicted and true price, as a share of the true price.
+
+\section*{Tables}
+\begin{table}[H]
+  \centering
+  \begin{tabular}{lrrr}
+    \toprule
+    Model & Error ($L_2$) & 95\% range & Error (MAE) \\
+    \midrule
+    1-D gSS & \textbf{0.0032} & 0.0030--0.0034 & \textbf{0.0017} \\
+    fTT (ALS) & 0.0054 & 0.0051--0.0058 & 0.0031 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Relative error on the test set. Lower is better; best in bold.}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \begin{tabular}{lrrrr}
+    \toprule
+    Model & Typical & 95\% below & 99\% below & Worst \\
+    \midrule
+    1-D gSS & 0.0172 & 0.1203 & 0.2379 & 2.2268 \\
+    fTT (ALS) & 0.0365 & 0.1826 & 0.3589 & 3.7701 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Size of the price error on test points, in price units.}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \begin{tabular}{lrrr}
+    \toprule
+    Model & Parameters & Fit time (s) & Memory (GB) \\
+    \midrule
+    1-D gSS & 5\,000 & 133.9 & 14.4 \\
+    fTT (ALS) & 1\,760 & 7.0 & 1.4 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Cost of training each model once, on one machine.}
+\end{table}
+
+\clearpage
+\section*{Charts}
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{figures/compare-accuracy.pdf}
+  \caption{Test error by model (log scale). Lower is better.}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{figures/compare-error-cdf.pdf}
+  \caption{Share of test points below each error. Further left is better.}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{figures/compare-by-premium.pdf}
+  \caption{Typical error by size of the early-exercise premium.}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{figures/compare-by-input.pdf}
+  \caption{Typical error across four of the inputs.}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{figures/compare-cost.pdf}
+  \caption{Error against fit time. Lower left is better.}
+\end{figure}
+
+\end{document}
