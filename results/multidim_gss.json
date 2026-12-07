@@ -1,0 +1,33 @@
+{
+  "method": "multidim_gss",
+  "metrics": {
+    "test_rel_l2": 0.003658576202219982,
+    "test_rel_mae": 0.0019302974764468424,
+    "learn_rel_l2": 0.003471961666212874,
+    "learn_rel_mae": 0.0018821606596605082
+  },
+  "config": {
+    "sim_range": 4,
+    "nnodes": 250,
+    "scales_dim": "OnePerKnot",
+    "kernel": "invquad",
+    "nodes_type": "random",
+    "scales_init": 1.0,
+    "n_epochs": 100,
+    "learn_rate": 0.1,
+    "l2_regularizer": 1e-06,
+    "dtype": "float64",
+    "seed": 1,
+    "nsr_stretch": 1.2
+  },
+  "data": {
+    "n_train": 70318,
+    "n_test": 30137,
+    "ndim": 6
+  },
+  "cost": {
+    "fit_seconds": 627.4017546250252,
+    "n_params": 1750,
+    "peak_mem_gb": 15.25129216
+  }
+}

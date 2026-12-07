@@ -24,6 +24,7 @@ Every model was trained on the same 70\,318 rows and tested on the same 30\,137 
     \midrule
     1-D gSS & \textbf{0.0032} & 0.0030--0.0034 & \textbf{0.0017} \\
     fTT (ALS) & 0.0054 & 0.0051--0.0058 & 0.0031 \\
+    multi-D gSS & 0.0037 & 0.0035--0.0038 & 0.0019 \\
     \bottomrule
   \end{tabular}
   \caption{Relative error on the test set. Lower is better; best in bold.}
@@ -37,6 +38,7 @@ Every model was trained on the same 70\,318 rows and tested on the same 30\,137 
     \midrule
     1-D gSS & 0.0172 & 0.1203 & 0.2379 & 2.2268 \\
     fTT (ALS) & 0.0365 & 0.1826 & 0.3589 & 3.7701 \\
+    multi-D gSS & 0.0206 & 0.1195 & 0.2744 & 1.9130 \\
     \bottomrule
   \end{tabular}
   \caption{Size of the price error on test points, in price units.}
@@ -48,8 +50,9 @@ Every model was trained on the same 70\,318 rows and tested on the same 30\,137 
     \toprule
     Model & Parameters & Fit time (s) & Memory (GB) \\
     \midrule
-    1-D gSS & 5\,000 & 133.9 & 14.4 \\
-    fTT (ALS) & 1\,760 & 7.0 & 1.4 \\
+    1-D gSS & 5\,000 & 145.3 & 14.3 \\
+    fTT (ALS) & 1\,760 & 7.2 & 1.5 \\
+    multi-D gSS & 1\,750 & 627.4 & 15.3 \\
     \bottomrule
   \end{tabular}
   \caption{Cost of training each model once, on one machine.}

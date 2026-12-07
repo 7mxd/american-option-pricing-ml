@@ -26,8 +26,8 @@
     "ndim": 6
   },
   "cost": {
-    "fit_seconds": 133.93021258397494,
+    "fit_seconds": 145.27972591598518,
     "n_params": 5000,
-    "peak_mem_gb": 14.405255168
+    "peak_mem_gb": 14.2569472
   }
 }

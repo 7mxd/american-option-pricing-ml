@@ -374,9 +374,10 @@ def generate_model_for_testing(
 
     # start creating a test model
     test_model = keras.Sequential()
+    test_model.add(keras.Input(shape=(ndim, )))
 
     test_model.add(gss_layer.ProdKernelLayer(
-        input_dim=ndim,
+        # input_dim=ndim,
         knots=nodes,
         optimize_knots=optimize_knots,
         optimize_scales=optimize_scales,

@@ -21,13 +21,13 @@ implementation and compare them on identical data.
 |---|---|
 | gSS, one-dimensional | ✅ complete (`onedim_gss.ipynb`) |
 | fTT, via alternating least squares | ✅ complete (`ftt_als.ipynb`) |
-| gSS, multi-dimensional | ⬜ not started |
+| gSS, multi-dimensional | ✅ complete (`multidim_gss.ipynb`) |
 | ReLU deep neural network | ⬜ not started |
 
-Each method is added to the repository once it is finished, so the two
+Each method is added to the repository once it is finished, so the three
 completed ones are the only notebooks here.
 
-The headline numbers for both are below. `report/article.pdf` compares them
+The headline numbers for all three are below. `report/article.pdf` compares them
 side by side.
 
 ## Results so far
@@ -37,16 +37,17 @@ on their own.** The European option price is itself a strong predictor of the
 American price; the two are very highly correlated. An unknown share of the
 accuracy comes from that input rather than from the method. Baselines are
 deferred to the cross-method comparison, and until then this is an internal
-checkpoint, not a claim about how well either method works.
+checkpoint, not a claim about how well any method works.
 
-Both methods use the same 70,318-row training set and the same 30,137-row
-held-out test set, so they are comparable to each other even while neither is
+All three methods use the same 70,318-row training set and the same 30,137-row
+held-out test set, so they are comparable to each other even while none is
 comparable to a baseline.
 
 | method | test relative L2 | test relative MAE | one fit |
 |---|---|---|---|
 | gSS, one-dimensional | 0.0032 | 0.0017 | about 2 min, about 14 GB |
 | fTT via ALS | 0.0054 | 0.0031 | about 7 s, about 1.4 GB |
+| gSS, multi-dimensional | 0.0037 | 0.0019 | about 10 min, about 15 GB |
 
 ### gSS, one-dimensional
 
@@ -123,6 +124,12 @@ the training set, and the gSS kernel scale by scoring candidates on the
 training set itself. Neither method saw the test set, but the protocols
 differ, so read the gap as indicative rather than exact.
 
+Multi-dimensional gSS lands between the two, at 0.0037 on test. That also
+matches the authors, who found it similar to one-dimensional gSS but much
+slower. Its settings were not tuned on this data: 250 nodes was set by memory,
+and the Adam settings (100 epochs, learning rate 0.1) are the authors'
+defaults.
+
 ## Layout
 
 | file | purpose |
@@ -130,6 +137,7 @@ differ, so read the gap as indicative rather than exact.
 | `data_setup.py` | loads the data and builds the train/test split and scaler. Every notebook imports it, so all methods are evaluated on identical data. |
 | `onedim_gss.ipynb` | gSS, one-dimensional |
 | `ftt_als.ipynb` | fTT, via alternating least squares |
+| `multidim_gss.ipynb` | gSS, multi-dimensional (hidim) |
 | `results/*.json` | metrics and configuration, written by each notebook |
 | `nnu/`, `tf_lbfgs/` | the altnnpub source, modified. See [Method credit](#method-credit) |
 | `requirements.txt` | pinned dependencies. See [Setup](#setup) |
@@ -166,13 +174,18 @@ make that solve stable.
 
 ### Memory
 
-This section is about `onedim_gss.ipynb` only. `ftt_als.ipynb` builds no Keras
-model and holds a plain list of NumPy cores, so it peaks at a few hundred MB and
-its cells can be re-run freely.
+This section is about the two gSS notebooks, `onedim_gss.ipynb` and
+`multidim_gss.ipynb`. Both side-load the training set, so both need
+`batch_size=nsamples` and both run close to 15 GB. `ftt_als.ipynb` builds no
+Keras model and holds a plain list of NumPy cores, so it peaks at a few hundred
+MB and its cells can be re-run freely.
 
 At `nnodes = 1000` the gSS kernel layer materialises `[rows, nnodes, ndim]`
 float64 grids, so a full-training-set pass allocates about 3.1 GiB per buffer,
 and peak process memory reaches roughly 14 GB. Budget accordingly.
+`multidim_gss.ipynb` uses 250 nodes for this reason: with 1,500 trainable
+scales the run already peaks at about 15 GB at 250 nodes, so the node count was
+set by memory, not tuned.
 
 Three places in `onedim_gss.ipynb` control this. None should be changed casually:
 
@@ -198,7 +211,7 @@ python report/make_article.py
 pdflatex -output-directory=report report/article.tex
 ```
 
-Or run everything at once, notebooks included (about 5 minutes, needs about 14 GB of RAM):
+Or run everything at once, notebooks included (about 15 minutes, needs about 15 GB of RAM):
 
     python build.py                    # all notebooks, then the PDF
     python build.py --only ftt_als     # one notebook, then the PDF
