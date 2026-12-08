@@ -7,6 +7,9 @@ scipy==1.18.1
 matplotlib==3.11.2
 scikit-learn==1.9.1
 tqdm==4.70.1
+psutil==7.2.2
+xgboost==3.4.1  # macOS also needs: brew install libomp
+tabpfn==10.3.0  # TabPFN-3.5 needs a Prior Labs account and a Hugging Face token (see README)
 
 tensorflow==2.22.0
 keras==3.16.0
