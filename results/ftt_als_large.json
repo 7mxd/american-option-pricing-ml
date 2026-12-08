@@ -1,0 +1,34 @@
+{
+  "method": "ftt_als_large",
+  "metrics": {
+    "test_rel_l2": 0.0037139950821174984,
+    "test_rel_mae": 0.0017171672608275916,
+    "test_rmspe": 0.01878711640930809,
+    "learn_rel_l2": 0.00287081328227451,
+    "learn_rel_mae": 0.0016365231319421167,
+    "learn_rmspe": 0.016719490769554115
+  },
+  "config": {
+    "sim_range": 4,
+    "nnodes": 24,
+    "tt_flat_rank": 12,
+    "kernel": "invquad",
+    "scale_mult": 3.0,
+    "stretch": 1.1,
+    "n_iter": 40,
+    "ridge_alpha": 5.759999999999999e-08,
+    "learning_rate": 1.25,
+    "dtype": "float64",
+    "seed": 1917
+  },
+  "data": {
+    "n_train": 70318,
+    "n_test": 30137,
+    "ndim": 6
+  },
+  "cost": {
+    "fit_seconds": 433.81306937499903,
+    "n_params": 14400,
+    "peak_mem_gb": 4.885348352
+  }
+}
