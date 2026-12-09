@@ -3,10 +3,13 @@
   "metrics": {
     "test_rel_l2": 0.0032160159153345213,
     "test_rel_mae": 0.0017195760441664069,
+    "test_rmspe": 0.009859244690043553,
     "learn_rel_l2": 0.0050280245433284325,
     "learn_rel_mae": 0.0030394574759955956,
+    "learn_rmspe": 0.021343968252592792,
     "dense_train_rel_l2": 0.002720376070301347,
-    "dense_train_rel_mae": 0.0015863359543501717
+    "dense_train_rel_mae": 0.0015863359543501717,
+    "dense_train_rmspe": 0.007834875106571958
   },
   "config": {
     "sim_range": 4,
@@ -26,8 +29,8 @@
     "ndim": 6
   },
   "cost": {
-    "fit_seconds": 145.27972591598518,
+    "fit_seconds": 154.88805866707116,
     "n_params": 5000,
-    "peak_mem_gb": 14.2569472
+    "peak_mem_gb": 13.982793728
   }
 }
